@@ -423,7 +423,7 @@ function promoStripHTML() {
 function trustStripHTML() {
   const items = [
     ['Fast payouts', 'MoMo withdrawals after review'],
-    ['Manual MoMo deposits', 'Credited on confirmation'],
+    ['Instant MoMo deposits', 'Credited automatically'],
     ['Booking codes', 'Share slips with one code'],
     ['24/7 support', 'FAQs and in-app messages'],
   ];
@@ -471,26 +471,6 @@ function profileHTML() {
 // 2026-11-03): players no longer see a Refer & Earn block — the
 // link, the referred list and the earnings live in the admin and
 // super admin portals (My Earnings) for admin accounts only.
-// Shrink a picked screenshot to a modest JPEG data URL so it can
-// ride along with the manual-deposit confirmation (stored on the
-// transaction row; the reviewing admin opens it from the queue).
-function shrinkImage(file) {
-  return new Promise(resolve => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      const scale = Math.min(1, 1280 / Math.max(img.width || 1, img.height || 1));
-      const c = document.createElement('canvas');
-      c.width = Math.max(1, Math.round(img.width * scale));
-      c.height = Math.max(1, Math.round(img.height * scale));
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      resolve(c.toDataURL('image/jpeg', 0.82));
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
-    img.src = url;
-  });
-}
 function betCardHTML(b) {
   const legs = (b.selections || []).map(l => {
     // Live legs wear the same pulsing LIVE chip + score + minute
@@ -920,7 +900,7 @@ function syncMomoFee() {
   if (!line) return;
   const amt = parseFloat(($('#mmAmt') || {}).value) || 0;
   line.textContent = amt > 0
-    ? 'Your phone will ask you to approve GHS ' + (amt * 1.025).toFixed(2) + ' (includes the 2.5% processing fee). Your wallet is credited exactly GHS ' + amt.toFixed(2) + '.'
+    ? 'Your phone will ask you to approve GHS ' + (amt * 1.02).toFixed(2) + ' (includes the 2% processing fee). Your wallet is credited exactly GHS ' + amt.toFixed(2) + '.'
     : '';
 }
 let momoTimer = null;
@@ -946,13 +926,13 @@ function startMomoPoll() {
     } catch (e) { /* keep waiting — the webhook is the real signal */ }
   }, 4000);
 }
-// Kept for reference only — instant MoMo panel, unreachable since
-// 2026-11-12 (automatic deposits removed; gateway off in settings).
+// Instant MoMo deposit panel (ShinobiPay direct push) — the only
+// deposit method (Prince, 2026-12-02: ShinobiPay only, no manual).
 function momoPanelHTML() {
   const m = state.momo;
   if (state.momoOff) {
     return '<div class="card"><h3>Mobile Money</h3>' +
-      '<p class="muted">Instant mobile money deposits are being switched on. Please use <b>Manual transfer</b> for now — it is confirmed and credited by our team.</p></div>';
+      '<p class="muted">Instant deposits are unavailable right now. Please try again later.</p></div>';
   }
   if (m && m.phase === 'wait') {
     return '<div class="card"><h3>Check your phone</h3>' +
@@ -1000,28 +980,9 @@ function walletHTML() {
     '<div class="txrow"><div><b>' + esc(t.kind.replace('_', ' ')) + '</b><div class="muted">' + fmtDate(t.created_at) + ' · ' + esc(t.method || '') + '</div></div>' +
     '<div class="' + (t.amount_ghs >= 0 ? 'amt pos' : 'amt') + '">' + (t.amount_ghs >= 0 ? '+' : '−') + 'GHS ' + Math.abs(t.amount_ghs).toFixed(2) + '</div>' +
     statusChip(t.status) + '</div>').join('');
-  const md = w.manual_deposit;
-  // Manual transfer is the only deposit method now (Prince, 2026-11-12:
-  // automatic ShinobiPay deposits removed; gateway_enabled = '0' in
-  // operator_settings and /wallet/deposit-momo answers 503).
-  const depositPanel = '<div class="card"><h3>Manual transfer — ' + esc(md.network) + '</h3>' +
-      '<div class="manualbox"><div class="muted">Send money to</div>' +
-      '<div class="mannum">' + esc(md.number.replace(/(\d{4})(\d{3})(\d{3})/, '$1 $2 $3')) + '</div>' +
-      '<div class="manname">' + esc(md.name) + '</div>' +
-      '<button class="btn gold" data-copy="' + esc(md.number) + '">Copy Number</button></div>' +
-      '<ol class="steps"><li>Dial *170# and send the amount to the number above.</li>' +
-      '<li>Check the name on the confirmation screen shows <b>' + esc(md.name) + '</b> before you enter your PIN.</li>' +
-      '<li>Use your account phone number as the reference.</li>' +
-      '<li>Fill the confirmation below — your balance is credited once the payment is confirmed.</li></ol>' +
-      '<form id="manualDepForm" class="stack">' +
-      '<div class="amtrow">' + [200, 300, 400, 500, 600, 1000].map(a =>
-        '<button type="button" class="amtchip' + (a === 200 ? ' on' : '') + '" data-mdamt="' + a + '">GHS ' + a.toLocaleString('en-GB') + '</button>').join('') + '</div>' +
-      '<label>Amount sent (GHS) <input type="text" id="mdAmt" value="200" readonly tabindex="-1"></label>' +
-      '<p class="muted">Minimum deposit is GHS 200. Tap the amount you sent above — the amount cannot be typed in.</p>' +
-      '<label>Your MoMo number <input type="tel" id="mdPhone" placeholder="05X XXX XXXX" required></label>' +
-      '<label>Transaction ID / reference <input type="text" id="mdRef" placeholder="e.g. 12345678901" required></label>' +
-      '<label>Screenshot of the transaction (optional) <input type="file" id="mdProof" accept="image/*"></label>' +
-      '<button class="btn gold big" type="submit">I Have Sent It — Confirm Deposit</button></form></div>';
+  // ShinobiPay only (Prince, 2026-12-02): the Mobile Money panel is
+  // the only deposit method — no manual transfer anywhere.
+  const depositPanel = momoPanelHTML();
   // Deposit, Withdraw and History are separate views inside the wallet.
   const sec = state.walletSection;
   const sectionTabs = '<div class="wtabs">' +
@@ -1454,13 +1415,6 @@ document.addEventListener('click', async e => {
     document.querySelectorAll('.amtchip').forEach(c => c.classList.toggle('on', c === amtChip));
     return;
   }
-  const mdChip = e.target.closest('[data-mdamt]');
-  if (mdChip) {
-    const inp = $('#mdAmt');
-    if (inp) inp.value = mdChip.dataset.mdamt;
-    document.querySelectorAll('[data-mdamt]').forEach(c => c.classList.toggle('on', c === mdChip));
-    return;
-  }
   const quick = e.target.closest('[data-quick]');
   if (quick) {
     const q = quick.dataset.quick;
@@ -1561,7 +1515,7 @@ document.addEventListener('submit', async e => {
       if (err.code === 'provider_not_configured' || err.code === 'gateway_disabled') {
         state.momoOff = true;
         render();
-        toast('Instant deposits are switched off right now — please use Manual transfer.');
+        toast('Instant deposits are switched off right now. Please try again later.');
       } else {
         state.momo = { phase: 'failed', message: err.detail || 'The payment could not be started. Nothing was charged.' };
         render();
@@ -1578,20 +1532,6 @@ document.addEventListener('submit', async e => {
       startMomoPoll();
       render();
     } catch (err) { toast(err.detail || 'That code was not accepted — check it and try again.'); }
-  } else if (id === 'manualDepForm') {
-    e.preventDefault();
-    if (!((parseFloat($('#mdAmt').value) || 0) >= 200)) { toast('Minimum deposit is GHS 200 — tap an amount to select it.'); return; }
-    try {
-      const body = { amount_ghs: parseFloat($('#mdAmt').value) || 0, sender_phone: $('#mdPhone').value.trim(), external_ref: $('#mdRef').value.trim() };
-      const pf = $('#mdProof');
-      if (pf && pf.files && pf.files[0]) {
-        const proof = await shrinkImage(pf.files[0]);
-        if (proof) body.proof_image = proof;
-      }
-      await api('/wallet/deposit-manual', { method: 'POST', body });
-      toast('Deposit confirmation received — your balance is credited once the payment is confirmed.');
-      loadWallet();
-    } catch (err) { errToast(err, 'Deposit confirmation failed.'); }
   } else if (id === 'withdrawForm') {
     e.preventDefault();
     try {

@@ -256,7 +256,7 @@ function controlHTML() {
     '<button class="btn ghost sm" data-copy="' + esc(siteLink('/admin.html?admin_invite=' + i.token)) + '">Copy Link</button></div>').join('');
   return tabsHTML() +
     '<div class="card"><h3>Switches</h3>' +
-    '<div class="txrow"><div><b>ShinobiPay gateway</b><div class="muted">Off = instant MoMo deposits stop; manual transfer keeps working.</div></div>' +
+    '<div class="txrow"><div><b>ShinobiPay gateway</b><div class="muted">Off = instant MoMo deposits stop.</div></div>' +
     '<button class="btn ' + (on(s.gateway_enabled) ? 'gold' : 'ghost') + ' sm" data-toggle="gateway">' + (on(s.gateway_enabled) ? 'ON' : 'OFF') + '</button></div>' +
     '<div class="txrow"><div><b>Payouts</b><div class="muted">Frozen = users cannot request withdrawals and the queue cannot confirm them.</div></div>' +
     '<button class="btn ' + (on(s.payouts_frozen) ? 'gold' : 'ghost') + ' sm" data-toggle="freeze">' + (on(s.payouts_frozen) ? 'FROZEN' : 'OPEN') + '</button></div></div>' +
@@ -366,7 +366,7 @@ function guideHTML() {
       '<li>Check the <b>Payout Queue</b> every day and clear what is waiting (box 6).</li>' +
       '</ol>') +
     box('2 · SWITCHES — Platform Control',
-      '<div class="txrow"><div><b>ShinobiPay gateway</b><div class="muted">ON = instant MoMo deposits work. OFF = manual transfer only.</div></div>' + dBtn('ON', true) + '</div>' +
+      '<div class="txrow"><div><b>ShinobiPay gateway</b><div class="muted">ON = instant MoMo deposits work. OFF = deposits stop.</div></div>' + dBtn('ON', true) + '</div>' +
       '<div class="txrow"><div><b>Payouts</b><div class="muted">OPEN = players can withdraw. FROZEN = withdrawals and queue confirmations stop.</div></div>' + dBtn('OPEN', true) + '</div>' +
       '<p class="muted">Find the real switches at the top of the <b>Platform Control</b> tab.</p>') +
     box('3 · COMMISSION RATES — Platform Control',

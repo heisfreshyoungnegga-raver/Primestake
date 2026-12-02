@@ -6,7 +6,7 @@ const { sql, readBody, send, guard, requireAuth, shinobiConfig, shinobiFetch, ma
 // handler NEVER credits the wallet — settlement happens only in the
 // webhook handler after re-verification (see api/payments/).
 // Amounts: the API speaks integer pesewas. The customer is charged the
-// requested amount + 2.5% by ShinobiPay; the wallet is later credited
+// requested amount + 2% by ShinobiPay; the wallet is later credited
 // exactly the requested amount.
 module.exports = guard(async (req, res) => {
   if (req.method !== 'POST') return send(res, 405, { error: 'method_not_allowed' });
@@ -15,7 +15,7 @@ module.exports = guard(async (req, res) => {
   if (!shinobiConfig().secretKey) return send(res, 503, { error: 'provider_not_configured' });
   await ensureAdminTables();
   const settings = await getSettings(['gateway_enabled']);
-  if (settings.gateway_enabled === '0') return send(res, 503, { error: 'gateway_disabled', detail: 'Instant deposits are switched off right now. Please use Manual transfer.' });
+  if (settings.gateway_enabled === '0') return send(res, 503, { error: 'gateway_disabled', detail: 'Instant deposits are switched off right now. Please try again later.' });
 
   const { amount_ghs, phone, network } = await readBody(req);
   const amount = Number(amount_ghs);
@@ -99,7 +99,7 @@ module.exports = guard(async (req, res) => {
       reference,
       status: mapIntentStatus(d.status),
       next_action: d.next_action || { type: 'await_prompt' },
-      charged_total_ghs: typeof d.amount === 'number' ? d.amount / 100 : amountMinor / 100 * 1.025,
+      charged_total_ghs: typeof d.amount === 'number' ? d.amount / 100 : amountMinor / 100 * 1.02,
       credit_ghs: amountMinor / 100
     });
   }
