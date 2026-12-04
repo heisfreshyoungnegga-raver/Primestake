@@ -22,6 +22,7 @@ const handlers = {
   'payout-request': require('../_handlers/admin/payout-request'),
   'delete-user': require('../_handlers/admin/delete-user'),
   'deposit-proof': require('../_handlers/admin/deposit-proof'),
+  'reconcile-deposits': require('../_handlers/admin/reconcile-deposits'),
   'booking-codes': require('../_handlers/admin/booking-codes'),
 };
 module.exports = (req, res) => {
