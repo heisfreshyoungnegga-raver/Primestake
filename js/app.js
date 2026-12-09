@@ -460,6 +460,7 @@ function profileHTML() {
     '<div>Balance</div><div class="bal">' + money(state.user.balance_ghs) + '</div>' +
     '<button class="prow" data-nav="bets">My Bets <span>›</span></button>' +
     '<button class="prow" data-nav="wallet">Wallet &amp; Transactions <span>›</span></button>' +
+    '<button class="prow" data-nav="withdraw">Withdraw <span>›</span></button>' +
     '<button class="prow" data-nav="verify">Verify Bet <span>›</span></button>' +
     '<button class="prow" data-nav="booking">Booking Codes <span>›</span></button>' +
     '<button class="prow" data-nav="promos">Promotions <span>›</span></button>' +
@@ -853,6 +854,14 @@ function withdrawCardHTML(w) {
     '<button class="btn gold big" type="submit">Request Withdrawal</button></form>' +
     '<p class="muted">The amount is held from your balance when you request; it is paid out after review. A rejected request refunds the hold.</p></div>';
 }
+// Withdraw as its own view (Prince, 2026-12-09: Sammy wants Withdraw
+// out of the Wallet tabs and inside Me Profile instead). The card, the
+// form, the 6-deposit rule, the locked message and the sent modal are
+// exactly the wallet's — only the entry point moved.
+function withdrawViewHTML() {
+  if (!state.user) return gateHTML('Withdraw');
+  return '<h2>Withdraw</h2>' + withdrawCardHTML();
+}
 // Verification prompt (Stakeza-style, Prince's ask 2026-11-03): a
 // player short of the required deposits who requests a withdrawal
 // gets this instead of a dead-end toast — how many deposits remain,
@@ -1022,16 +1031,16 @@ function walletHTML() {
       '<label>Transaction ID / reference <input type="text" id="mdRef" placeholder="e.g. 12345678901" required></label>' +
       '<label>Screenshot of the transaction (optional) <input type="file" id="mdProof" accept="image/*"></label>' +
       '<button class="btn gold big" type="submit">I Have Sent It — Confirm Deposit</button></form></div>';
-  // Deposit, Withdraw and History are separate views inside the wallet.
-  const sec = state.walletSection;
+  // Deposit and History are the wallet tabs now (Prince, 2026-12-09:
+  // Withdraw moved to Me Profile at Sammy's ask). A stale 'withdraw'
+  // section falls back to Deposit, never a blank screen.
+  const sec = state.walletSection === 'history' ? 'history' : 'deposit';
   const sectionTabs = '<div class="wtabs">' +
-    [['deposit', 'Deposit'], ['withdraw', 'Withdraw'], ['history', 'History']].map(([k, label]) =>
+    [['deposit', 'Deposit'], ['history', 'History']].map(([k, label]) =>
       '<button class="' + (sec === k ? 'on' : '') + '" data-wsec="' + k + '">' + label + '</button>').join('') + '</div>';
   let sectionBody = '';
   if (sec === 'deposit') {
     sectionBody = depositPanel;
-  } else if (sec === 'withdraw') {
-    sectionBody = withdrawCardHTML(w);
   } else {
     sectionBody = '<div class="card"><h3>Transactions</h3>' + (tx || '<p class="empty">No transactions yet.</p>') + '</div>';
   }
@@ -1140,6 +1149,7 @@ function viewHTML() {
     case 'bets': return betsHTML();
     case 'ticket': return ticketHTML();
     case 'wallet': return walletHTML();
+    case 'withdraw': return withdrawViewHTML();
     case 'verify': return verifyHTML();
     case 'booking': return bookingHTML();
     case 'promos': return promosHTML();
